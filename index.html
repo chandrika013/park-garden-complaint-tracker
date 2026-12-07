@@ -244,7 +244,10 @@ footer {
     <label>Location Details</label>
     <input id="location" required
       placeholder="Enter location">
-
+    
+      <label>Upload Complaint Photo</label>
+      <input type="file" id="complaintPhoto" accept="image/*">
+    
     <button type="submit">Submit Complaint</button>
     <div id="message" class="result" hidden></div>
   </form>
@@ -445,6 +448,38 @@ try {
   console.error("AI Prediction Error:", error);
 }
 
+let complaintPhotoURL = "";
+
+const photoFile = document.getElementById("complaintPhoto").files[0];
+
+if (photoFile) {
+  try {
+    const formData = new FormData();
+    formData.append("file", photoFile);
+    formData.append("upload_preset", "greenpark_photos");
+
+    const uploadResponse = await fetch(
+      "https://api.cloudinary.com/v1_1/krbd0ayj/image/upload",
+      {
+        method: "POST",
+        body: formData
+      }
+    );
+
+    if (!uploadResponse.ok) {
+      throw new Error("Photo upload failed");
+    }
+
+    const uploadData = await uploadResponse.json();
+    complaintPhotoURL = uploadData.secure_url;
+
+  } catch (error) {
+    console.error("Photo Upload Error:", error);
+    alert("Photo upload failed. Please try again.");
+    return;
+  }
+}
+
 // Complaint details
 const complaint = {
   id: complaintId,
@@ -453,6 +488,7 @@ const complaint = {
   category: document.getElementById("category").value,
   description: description,
   location: document.getElementById("location").value.trim(),
+  photoURL: complaintPhotoURL,
   aiCategory: aiCategory,
   aiPriority: aiPriority,
   status: "Pending"
