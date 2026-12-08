@@ -251,8 +251,7 @@ footer {
       placeholder="Describe the problem"></textarea>
 
     <label>Location Details</label>
-    <input id="location" required
-      placeholder="Enter location">
+    <input id="location" required placeholder="Enter location">
 
     <label>Upload Complaint Photo</label>
     <input type="file" id="complaintPhoto" accept="image/*">
@@ -324,7 +323,6 @@ footer {
   <p>Working Together for a Greener Community</p>
 </footer>
 
-
 <script type="module">
 
 import { initializeApp }
@@ -356,13 +354,13 @@ const auth = getAuth(app);
 
 const ADMIN_UID = "Jv4L8nKXFTPJOpnE6on2wfjJmNi1";
 
-// Cloudinary
+// Cloudinary configuration
 const CLOUDINARY_URL =
   "https://api.cloudinary.com/v1_1/krbd0ayj/image/upload";
 
 const CLOUDINARY_PRESET = "greenpark_photos";
 
-// Upload image
+// Upload photo
 async function uploadPhoto(file) {
 
   const formData = new FormData();
@@ -399,6 +397,7 @@ loginBox.className = "panel";
 
 loginBox.innerHTML = `
   <h3>Authority Login</h3>
+
   <form id="loginForm">
     <label>Email</label>
     <input id="adminEmail" type="email" required>
@@ -441,7 +440,7 @@ document.getElementById("loginForm")
 
 });
 
-// Check authority
+// Check authority account
 onAuthStateChanged(auth, async (user) => {
 
   if (user && user.uid === ADMIN_UID) {
@@ -472,7 +471,7 @@ onAuthStateChanged(auth, async (user) => {
 document.getElementById("logoutButton")
 .addEventListener("click", () => signOut(auth));
 
-// Submit citizen complaint
+// Submit complaint
 document.getElementById("complaintForm")
 .addEventListener("submit", async (e) => {
 
@@ -521,7 +520,7 @@ document.getElementById("complaintForm")
 
     } catch (error) {
 
-      console.error("AI Error:", error);
+      console.error("AI Prediction Error:", error);
 
     }
 
@@ -535,7 +534,7 @@ document.getElementById("complaintForm")
       complaintPhotoURL = await uploadPhoto(photoFile);
     }
 
-    // Complaint data
+    // Complaint details
     const complaint = {
       id: complaintId,
       name: document.getElementById("name").value.trim(),
@@ -573,7 +572,7 @@ document.getElementById("complaintForm")
 
   } catch (error) {
 
-    console.error("Submission Error:", error);
+    console.error("Complaint Submission Error:", error);
 
     alert("Unable to submit complaint: " + error.message);
 
@@ -604,7 +603,7 @@ async function showRecords() {
 
     const tr = document.createElement("tr");
 
-    // Basic details
+    // Basic complaint details
     [
       c.id,
       c.name,
@@ -626,6 +625,7 @@ async function showRecords() {
     if (c.photoURL) {
 
       const img = document.createElement("img");
+
       img.src = c.photoURL;
       img.alt = "Citizen complaint photo";
 
@@ -639,14 +639,14 @@ async function showRecords() {
 
     tr.appendChild(citizenCell);
 
-    // Status display
+    // Status
     const statusCell = document.createElement("td");
 
     statusCell.textContent = c.status || "Pending";
 
     tr.appendChild(statusCell);
 
-    // Completion proof
+    // Completion proof photo
     const proofCell = document.createElement("td");
 
     if (c.proofPhotoURL) {
@@ -654,7 +654,7 @@ async function showRecords() {
       const img = document.createElement("img");
 
       img.src = c.proofPhotoURL;
-      img.alt = "Completion proof photo";
+      img.alt = "Work completion proof";
 
       proofCell.appendChild(img);
 
@@ -694,12 +694,18 @@ async function showRecords() {
     proofInput.accept = "image/*";
     proofInput.className = "photo-input";
 
+    // Save button with correct label
     const saveButton = document.createElement("button");
 
     saveButton.type = "button";
-    saveButton.textContent = "Save Update";
 
-    // Ask for proof when Resolved is selected
+    if (c.status === "Resolved" && c.proofPhotoURL) {
+      saveButton.textContent = "Update Again";
+    } else {
+      saveButton.textContent = "Save Update";
+    }
+
+    // Show photo option only for Resolved
     function updateProofVisibility() {
 
       proofLabel.hidden = statusSelect.value !== "Resolved";
@@ -714,7 +720,7 @@ async function showRecords() {
 
     updateProofVisibility();
 
-    // Save status and completion photo
+    // Save update
     saveButton.addEventListener("click", async () => {
 
       const newStatus = statusSelect.value;
@@ -741,7 +747,7 @@ async function showRecords() {
 
         let proofURL = c.proofPhotoURL || "";
 
-        // Upload new completion photo if selected
+        // Upload completion photo
         if (newStatus === "Resolved" && file) {
 
           proofURL = await uploadPhoto(file);
@@ -756,7 +762,7 @@ async function showRecords() {
           status: newStatus
         };
 
-        // Save proof URL in both collections
+        // Save completion photo in both collections
         if (proofURL) {
 
           complaintUpdate.proofPhotoURL = proofURL;
@@ -764,19 +770,17 @@ async function showRecords() {
 
         }
 
-        // Update authority complaint record
         await updateDoc(
           doc(db, "complaints", c.id),
           complaintUpdate
         );
 
-        // Update public tracking record
         await updateDoc(
           doc(db, "publicStatus", c.id),
           publicUpdate
         );
 
-        alert("Complaint status and photo updated successfully!");
+        alert("Complaint updated successfully!");
 
         await showRecords();
 
@@ -787,7 +791,11 @@ async function showRecords() {
         alert("Unable to save update: " + error.message);
 
         saveButton.disabled = false;
-        saveButton.textContent = "Save Update";
+
+        saveButton.textContent =
+          c.status === "Resolved" && c.proofPhotoURL
+            ? "Update Again"
+            : "Save Update";
 
       }
 
@@ -855,7 +863,6 @@ window.trackComplaint = async function() {
 
     const data = statusDoc.data();
 
-    // Display complaint status
     const heading = document.createElement("h3");
 
     heading.textContent = "Complaint Tracking Details";
@@ -873,13 +880,12 @@ window.trackComplaint = async function() {
     result.appendChild(idText);
     result.appendChild(statusText);
 
-    // Display authority completion photo
+    // Authority completion photo
     if (data.proofPhotoURL) {
 
       const proofHeading = document.createElement("h3");
 
       proofHeading.textContent = "Work Completion Photo";
-
       proofHeading.style.marginTop = "15px";
 
       const proofImage = document.createElement("img");
